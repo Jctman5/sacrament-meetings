@@ -2,6 +2,8 @@ import Link from 'next/link';
 import type { SacramentMeeting } from '@/lib/types';
 import { MEETING_TYPE_LABELS } from '@/lib/types';
 import { formatLongDate, getMostRecentSunday } from '@/lib/dates';
+import { deleteMeeting } from '@/lib/actions';
+import DeleteMeetingButton from './DeleteMeetingButton';
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
@@ -11,14 +13,12 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
   const isCurrent = meeting.date === getMostRecentSunday();
   const speakerCount = meeting.speakers.filter((s) => s.type === 'speaker').length;
   const musicCount = meeting.speakers.length - speakerCount;
+  const dateLabel = formatLongDate(meeting.date);
 
   return (
-    <li>
-      <Link
-        href={`/meetings/${meeting.id}`}
-        className="block h-full rounded-lg border border-rule bg-surface p-5 hover:border-accent"
-      >
-        <h2 className="font-serif text-xl font-semibold">{formatLongDate(meeting.date)}</h2>
+    <li className="flex flex-col rounded-lg border border-rule bg-surface hover:border-accent">
+      <Link href={`/meetings/${meeting.id}`} className="block flex-1 p-5">
+        <h2 className="font-serif text-xl font-semibold">{dateLabel}</h2>
         <p className="mt-1 text-sm font-semibold text-accent">
           {MEETING_TYPE_LABELS[meeting.meetingType]}
           {isCurrent && (
@@ -43,6 +43,18 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
           </div>
         </dl>
       </Link>
+      <div className="flex items-center gap-4 border-t border-rule px-5 py-3">
+        <Link
+          href={`/meetings/${meeting.id}/edit`}
+          aria-label={`Edit meeting on ${dateLabel}`}
+          className="text-sm font-semibold text-accent underline"
+        >
+          Edit
+        </Link>
+        <form action={deleteMeeting.bind(null, meeting.id)}>
+          <DeleteMeetingButton label={dateLabel} />
+        </form>
+      </div>
     </li>
   );
 }

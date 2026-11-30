@@ -136,19 +136,64 @@ export async function getLatestMeetingOnOrBefore(date: string): Promise<Sacramen
 }
 
 // Mutation stubs: wired to the database in Week 04 when the forms are built.
+
 /* eslint-disable @typescript-eslint/no-unused-vars */
+// REPLACE the three stub functions (and the eslint-disable comments around them)
+// at the bottom of lib/meetings-db.ts with everything in this file.
+
 export async function addMeeting(meeting: Omit<SacramentMeeting, 'id'>): Promise<SacramentMeeting> {
-  throw new Error('addMeeting is not implemented until Week 04');
+  const sql = getSql();
+  const rows = (await sql`
+    INSERT INTO meetings
+      (date, meeting_type, presiding, conducting, announcements, opening_hymn, opening_prayer,
+       ward_business, stake_business, sacrament_hymn, speakers, closing_hymn, closing_prayer)
+    VALUES
+      (${meeting.date}::date, ${meeting.meetingType}, ${meeting.presiding}, ${meeting.conducting},
+       ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(meeting.announcements ?? [])}::jsonb)),
+       ${JSON.stringify(meeting.openingHymn)}::jsonb, ${meeting.openingPrayer},
+       ${JSON.stringify(meeting.wardBusiness)}::jsonb, ${meeting.stakeBusiness},
+       ${JSON.stringify(meeting.sacramentHymn)}::jsonb, ${JSON.stringify(meeting.speakers)}::jsonb,
+       ${JSON.stringify(meeting.closingHymn)}::jsonb, ${meeting.closingPrayer})
+    RETURNING id, to_char(date, 'YYYY-MM-DD') AS date, meeting_type, presiding, conducting,
+              announcements, opening_hymn, opening_prayer, ward_business, stake_business,
+              sacrament_hymn, speakers, closing_hymn, closing_prayer
+  `) as unknown as MeetingRow[];
+  return toMeeting(rows[0]);
 }
 
+/** Replaces every field of the meeting with the given values. */
 export async function updateMeeting(
   id: number,
-  updates: Partial<Omit<SacramentMeeting, 'id'>>,
+  meeting: Omit<SacramentMeeting, 'id'>,
 ): Promise<SacramentMeeting | undefined> {
-  throw new Error('updateMeeting is not implemented until Week 04');
+  const sql = getSql();
+  const rows = (await sql`
+    UPDATE meetings SET
+      date = ${meeting.date}::date,
+      meeting_type = ${meeting.meetingType},
+      presiding = ${meeting.presiding},
+      conducting = ${meeting.conducting},
+      announcements = ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(meeting.announcements ?? [])}::jsonb)),
+      opening_hymn = ${JSON.stringify(meeting.openingHymn)}::jsonb,
+      opening_prayer = ${meeting.openingPrayer},
+      ward_business = ${JSON.stringify(meeting.wardBusiness)}::jsonb,
+      stake_business = ${meeting.stakeBusiness},
+      sacrament_hymn = ${JSON.stringify(meeting.sacramentHymn)}::jsonb,
+      speakers = ${JSON.stringify(meeting.speakers)}::jsonb,
+      closing_hymn = ${JSON.stringify(meeting.closingHymn)}::jsonb,
+      closing_prayer = ${meeting.closingPrayer}
+    WHERE id = ${id}
+    RETURNING id, to_char(date, 'YYYY-MM-DD') AS date, meeting_type, presiding, conducting,
+              announcements, opening_hymn, opening_prayer, ward_business, stake_business,
+              sacrament_hymn, speakers, closing_hymn, closing_prayer
+  `) as unknown as MeetingRow[];
+  return rows[0] ? toMeeting(rows[0]) : undefined;
 }
 
 export async function deleteMeeting(id: number): Promise<boolean> {
-  throw new Error('deleteMeeting is not implemented until Week 04');
+  const sql = getSql();
+  const rows = (await sql`DELETE FROM meetings WHERE id = ${id} RETURNING id`) as unknown as { id: number }[];
+  return rows.length > 0;
 }
+
 /* eslint-enable @typescript-eslint/no-unused-vars */
