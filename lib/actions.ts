@@ -3,6 +3,8 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { AuthError } from 'next-auth';
+import { auth, signIn } from '@/auth';
 import * as db from './meetings-db';
 import { parseISODate, toISODate } from './dates';
 import { SPEAKER_ROWS, type State } from './meeting-form';
@@ -120,6 +122,12 @@ function toMeeting(d: MeetingFormData): Omit<SacramentMeeting, 'id'> {
   };
 }
 
+/** Every mutation re-checks the session on the server. Never trust the client. */
+async function requireSession(): Promise<void> {
+  const session = await auth();
+  if (!session?.user) redirect('/login');
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
 }
@@ -131,6 +139,7 @@ const duplicateDate = (formData: FormData): State => ({
 });
 
 export async function createMeeting(_prevState: State, formData: FormData): Promise<State> {
+  await requireSession();
   const parsed = MeetingFormSchema.safeParse(readForm(formData));
   if (!parsed.success) {
     return {
@@ -153,6 +162,7 @@ export async function createMeeting(_prevState: State, formData: FormData): Prom
 }
 
 export async function updateMeeting(id: number, _prevState: State, formData: FormData): Promise<State> {
+  await requireSession();
   const parsed = MeetingFormSchema.safeParse(readForm(formData));
   if (!parsed.success) {
     return {
@@ -178,6 +188,7 @@ export async function updateMeeting(id: number, _prevState: State, formData: For
 }
 
 export async function deleteMeeting(id: number): Promise<void> {
+  await requireSession();
   try {
     await db.deleteMeeting(id);
   } catch (error) {
@@ -187,4 +198,20 @@ export async function deleteMeeting(id: number): Promise<void> {
 
   revalidatePath('/meetings');
   redirect('/meetings');
+}
+
+export async function authenticate(prevState: string | undefined, formData: FormData): Promise<string | undefined> {
+  try {
+    await signIn('credentials', formData);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return 'Invalid email or password.';
+        default:
+          return 'Something went wrong. Please try again.';
+      }
+    }
+    throw error; // re-throw so Next.js can handle the redirect after a successful sign-in
+  }
 }

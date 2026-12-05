@@ -7,9 +7,11 @@ import DeleteMeetingButton from './DeleteMeetingButton';
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
+  /** Show Edit and Delete controls (signed-in leaders only). */
+  canEdit?: boolean;
 }
 
-export default function MeetingCard({ meeting }: MeetingCardProps) {
+export default function MeetingCard({ meeting, canEdit = false }: MeetingCardProps) {
   const isCurrent = meeting.date === getMostRecentSunday();
   const speakerCount = meeting.speakers.filter((s) => s.type === 'speaker').length;
   const musicCount = meeting.speakers.length - speakerCount;
@@ -43,6 +45,7 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
           </div>
         </dl>
       </Link>
+      {canEdit && (
       <div className="flex items-center gap-4 border-t border-rule px-5 py-3">
         <Link
           href={`/meetings/${meeting.id}/edit`}
@@ -55,6 +58,7 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
           <DeleteMeetingButton label={dateLabel} />
         </form>
       </div>
+      )}
     </li>
   );
 }

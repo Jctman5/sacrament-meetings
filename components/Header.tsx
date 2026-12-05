@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import AuthStatus from './AuthStatus';
 import CurrentDate from './CurrentDate';
 import NavLinks, { type NavItem } from './NavLinks';
 import { WARD_NAME } from '@/lib/site';
@@ -19,9 +20,14 @@ export default function Header() {
           </Link>
           <CurrentDate />
         </div>
-        <Suspense fallback={null}>
-          <NavLinks items={items} label="Main" />
-        </Suspense>
+        <div className="flex flex-wrap items-center gap-4">
+          <Suspense fallback={null}>
+            <NavLinks items={items} label="Main" />
+          </Suspense>
+          <Suspense fallback={null}>
+            <AuthStatus />
+          </Suspense>
+        </div>
       </div>
     </header>
   );
